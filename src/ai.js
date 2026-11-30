@@ -52,8 +52,11 @@ function normalizeArabic(str) {
 export async function parseVoiceOrder({ catalog, transcript = '', audioBase64 = '', mimeType = 'audio/ogg' }) {
   const apiKey = process.env.GEMINI_API_KEY;
 
+  let geminiError = '';
+
   if (apiKey && (audioBase64 || transcript)) {
     try {
+      const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim();
       const catalogSummary = catalog
         .filter((i) => i.active && !i.sold_out)
         .map((i) => ({
@@ -81,7 +84,7 @@ If any item is not in the catalog, sold out, or ambiguous, set confidence below 
       ];
 
       if (audioBase64) {
-        parts.push({ inlineData: { mimeType, data: audioBase64 } });
+        parts.push({ inlineData: { mimeType: cleanMime, data: audioBase64 } });
       }
       if (transcript) {
         parts.push({ text: `Transcript: "${transcript}"` });
@@ -106,23 +109,31 @@ If any item is not in the catalog, sold out, or ambiguous, set confidence below 
           const parsed = JSON.parse(raw);
           return parsed;
         }
+        geminiError = 'Gemini returned empty response.';
+      } else {
+        const errBody = await res.text();
+        geminiError = `Gemini ${res.status}: ${errBody.slice(0, 160)}`;
+        console.error('Gemini voice error:', geminiError);
       }
-    } catch {
-      // Fall through to deterministic dialect parser
+    } catch (err) {
+      geminiError = `Gemini exception: ${err.message}`;
+      console.error('Gemini voice exception:', err);
     }
   }
 
-  return deterministicDialectParser(catalog, transcript, Boolean(audioBase64));
+  return deterministicDialectParser(catalog, transcript, Boolean(audioBase64), geminiError);
 }
 
-function deterministicDialectParser(catalog, transcript, hasRawAudio = false) {
+function deterministicDialectParser(catalog, transcript, hasRawAudio = false, geminiError = '') {
   const clean = String(transcript || '').trim();
   if (!clean) {
     return {
       transcript: '',
       items: [],
       confidence: 0.2,
-      ambiguity_reason: hasRawAudio
+      ambiguity_reason: geminiError
+        ? geminiError
+        : hasRawAudio
         ? 'Live audio received, but GEMINI_API_KEY is not configured on the server to transcribe audio.'
         : 'Empty or unreadable voice note.',
     };

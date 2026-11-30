@@ -607,8 +607,9 @@ el('sendVoiceBtn').onclick = async () => {
 
     mediaRecorder.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
-      const actualMime = mediaRecorder.mimeType || 'audio/webm';
-      const blob = new Blob(recordedChunks, { type: actualMime });
+      const rawMime = mediaRecorder.mimeType || 'audio/webm';
+      const actualMime = rawMime.split(';')[0].trim() || 'audio/webm';
+      const blob = new Blob(recordedChunks, { type: rawMime });
       const reader = new FileReader();
       reader.onloadend = async () => {
         const dataUrl = String(reader.result || '');
