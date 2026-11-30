@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sono WhatsApp — Local SMB Booking &amp; Ordering</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">💬</div>
+        <div>
+          <div class="brand-title">Sono WhatsApp</div>
+          <div class="brand-sub">MENA SMB Platform</div>
+        </div>
+      </div>
+
+      <div class="section-label">CLIENT BUSINESSES</div>
+      <div id="businessList" class="business-list"></div>
+      <button id="newBizBtn" class="btn btn-outline btn-full">+ Add New Client</button>
+
+      <div class="section-label" style="margin-top: 20px;">WORKSPACE</div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="activity">
+          <span id="activityTabLabel">Orders</span>
+          <span id="activityBadge" class="badge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="catalog">
+          <span id="catalogTabLabel">Menu &amp; Sold-Out</span>
+        </button>
+        <button class="nav-tab" data-tab="analytics">Margin Analytics</button>
+        <button class="nav-tab" data-tab="winback">Win-Back &amp; Usual</button>
+        <button class="nav-tab" data-tab="settings">Settings &amp; Payments</button>
+      </nav>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main-panel">
+      <header class="main-header">
+        <div>
+          <h1 id="bizTitle">Loading...</h1>
+          <div id="bizMeta" class="biz-meta"></div>
+        </div>
+        <div class="header-actions">
+          <span id="handoffAlert" class="handoff-pill hidden">Needs Human Reply</span>
+        </div>
+      </header>
+
+      <!-- Handoff Inbox Section -->
+      <section id="handoffSection" class="handoff-box hidden"></section>
+
+      <!-- Tab: Activity (Orders or Bookings + Payment Reconciliation) -->
+      <section id="tab-activity" class="tab-content active">
+        <div id="paymentSummaryBar" class="kpi-row"></div>
+        <div id="activityList" class="card-grid"></div>
+      </section>
+
+      <!-- Tab: Catalog (Services / Menu + Sold-Out + Photo Import) -->
+      <section id="tab-catalog" class="tab-content">
+        <div class="panel-toolbar">
+          <h2 id="catalogHeading">Menu / Services</h2>
+          <div style="display:flex; gap:8px;">
+            <button id="importPhotoBtn" class="btn btn-outline">📸 Import Menu Photo</button>
+            <button id="addItemBtn" class="btn btn-primary">+ Add Item</button>
+          </div>
+        </div>
+        <div id="catalogList" class="catalog-list"></div>
+      </section>
+
+      <!-- Tab: Margin Analytics -->
+      <section id="tab-analytics" class="tab-content">
+        <div id="analyticsKpis" class="kpi-row"></div>
+        <div class="settings-card">
+          <h2>Profitability by Item (Margin-Aware)</h2>
+          <p class="sub-note">Spot high-margin stars to promote and high-volume/low-margin traps to reprice.</p>
+          <div id="analyticsTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Win-Back & The Usual -->
+      <section id="tab-winback" class="tab-content">
+        <div class="panel-toolbar">
+          <div>
+            <h2>Quiet Customers &amp; One-Tap "The Usual"</h2>
+            <p class="sub-note">Re-engage customers who haven't ordered recently with their exact usual order.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="quietFilter" class="select-sm">
+              <option value="14">Quiet 14+ days</option>
+              <option value="7">Quiet 7+ days</option>
+              <option value="0">All past customers</option>
+            </select>
+            <button id="sendAllWinbackBtn" class="btn btn-primary">Send Win-Back to All</button>
+          </div>
+        </div>
+        <div id="winbackList" class="catalog-list"></div>
+      </section>
+
+      <!-- Tab: Settings & Local Payments -->
+      <section id="tab-settings" class="tab-content">
+        <div class="settings-card">
+          <h2>Business, Local Payments &amp; WhatsApp Cloud API</h2>
+          <form id="settingsForm" class="form-grid">
+            <label>
+              Business Name
+              <input type="text" name="name" required />
+            </label>
+            <label>
+              Currency (e.g. EGP , $)
+              <input type="text" name="currency" maxlength="8" required />
+            </label>
+            <label class="full-width">
+              Welcome Message
+              <textarea name="welcome_message" rows="2" required></textarea>
+            </label>
+            <label>
+              InstaPay Handle
+              <input type="text" name="instapay_handle" placeholder="e.g. cairobrew@instapay" />
+            </label>
+            <label>
+              Fawry Merchant Code
+              <input type="text" name="fawry_merchant_code" placeholder="e.g. 78412" />
+            </label>
+            <label>
+              Opening Hour (0-23)
+              <input type="number" name="open_hour" min="0" max="23" required />
+            </label>
+            <label>
+              Closing Hour (0-23)
+              <input type="number" name="close_hour" min="1" max="24" required />
+            </label>
+            <label id="slotIntervalLabel">
+              Slot Interval (minutes)
+              <input type="number" name="slot_interval_min" min="15" max="120" step="15" />
+            </label>
+            <label id="deliveryFeeLabel">
+              Delivery Fee
+              <input type="number" name="delivery_fee" min="0" step="0.5" />
+            </label>
+            <label>
+              Meta Phone Number ID
+              <input type="text" name="phone_number_id" placeholder="e.g. 104928374651234" />
+            </label>
+            <label>
+              Webhook Verify Token
+              <input type="text" name="verify_token" />
+            </label>
+            <div class="full-width webhook-info">
+              <div><strong>Webhook Callback URL:</strong> <code id="webhookUrlPreview"></code></div>
+              <small>Supports text, interactive buttons, and Arabic dialect voice notes (set <code>GEMINI_API_KEY</code> for live audio transcription &amp; menu photo OCR).</small>
+            </div>
+            <div class="full-width form-actions">
+              <button type="submit" class="btn btn-primary">Save Settings</button>
+              <span id="settingsSavedMsg" class="saved-msg hidden">Saved!</span>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Panel: Live WhatsApp Simulator -->
+    <aside class="simulator-panel">
+      <div class="wa-header">
+        <div class="wa-avatar" id="waAvatar">C</div>
+        <div class="wa-header-info">
+          <div class="wa-contact-name" id="waContactName">Cairo Brew &amp; Bites</div>
+          <div class="wa-status">WhatsApp Simulator &bull; Online</div>
+        </div>
+        <button id="resetSimBtn" class="wa-reset-btn" title="Reset conversation">Reset</button>
+      </div>
+
+      <div class="wa-sim-bar">
+        <input id="simPhone" type="text" value="+201001112233" placeholder="Customer phone" title="Customer Phone" />
+        <input id="simName" type="text" value="Nourhan" placeholder="Customer name" title="Customer Name" />
+      </div>
+
+      <div id="waMessages" class="wa-messages"></div>
+
+      <div id="waQuickReplies" class="wa-quick-replies"></div>
+
+      <!-- Arabic Voice Note Simulator Bar -->
+      <div class="wa-voice-bar">
+        <span class="voice-label">🎤 Voice Note:</span>
+        <button type="button" class="wa-voice-chip" id="voiceSampleClear" title="Clear Egyptian Arabic voice order">
+          "اتنين شاورما زيادة تومية و سبانش لاتيه"
+        </button>
+        <button type="button" class="wa-voice-chip warn" id="voiceSampleUnclear" title="Ambiguous voice note triggers safe handoff">
+          "عايز حاجة ساقعة و زي المرة اللي فاتت"
+        </button>
+      </div>
+
+      <form id="waInputForm" class="wa-input-bar">
+        <input id="waInput" type="text" placeholder="Type message or 'hi'..." autocomplete="off" />
+        <button type="button" id="sendVoiceBtn" class="wa-voice-btn" title="Send typed text as a Voice Note">🎤</button>
+        <button type="submit" class="wa-send-btn">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Modal: New Business -->
+  <div id="newBizModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Onboard New Client Business</h3>
+      <form id="newBizForm" class="form-stack">
+        <label>
+          Business Name
+          <input type="text" name="name" placeholder="e.g. Zamalek Grill" required />
+        </label>
+        <label>
+          Category
+          <select name="category" required>
+            <option value="shop">Shop / Cafe / Restaurant</option>
+            <option value="salon">Salon / Barber / Spa</option>
+            <option value="clinic">Clinic / Dental / Physio</option>
+          </select>
+        </label>
+        <label>
+          Bot Mode
+          <select name="type" required>
+            <option value="ordering">Product Ordering (Voice + Cart + InstaPay/Fawry)</option>
+            <option value="booking">Appointment Booking (Services + Time Slots)</option>
+          </select>
+        </label>
+        <label>
+          Currency
+          <input type="text" name="currency" value="EGP " maxlength="8" required />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelNewBiz" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add Catalog Item -->
+  <div id="newItemModal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Add Service / Product</h3>
+      <form id="newItemForm" class="form-stack">
+        <label>
+          Name
+          <input type="text" name="name" placeholder="e.g. Iced Spanish Latte" required />
+        </label>
+        <label>
+          Arabic / Spoken Aliases (for voice notes)
+          <input type="text" name="aliases" placeholder="e.g. سبانش لاتيه,ايس لاتيه" />
+        </label>
+        <label>
+          Description
+          <input type="text" name="description" placeholder="Short description" />
+        </label>
+        <div class="two-col">
+          <label>
+            Selling Price
+            <input type="number" name="price" min="0" step="0.5" value="95" required />
+          </label>
+          <label>
+            Cost Price (COGS)
+            <input type="number" name="cost_price" min="0" step="0.5" value="28" required />
+          </label>
+        </div>
+        <label id="newItemDurationWrap">
+          Duration (minutes)
+          <input type="number" name="duration_min" min="15" step="15" value="30" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancelNewItem" class="btn btn-outline">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Import Menu Photo -->
+  <div id="importPhotoModal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <h3>📸 Setup in Under 10 Minutes: Import Menu Photo</h3>
+      <p class="sub-note" style="margin-bottom:10px;">
+        Upload or paste (Ctrl+V) a menu photo, paste menu lines, or try a sample photo to auto-build your catalog.
+      </p>
+      <div class="form-stack">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="file" id="menuPhotoInput" accept="image/*" />
+          <button type="button" id="trySamplePhotoBtn" class="btn btn-outline btn-sm">Try Sample Menu Photo</button>
+        </div>
+        <textarea id="menuRawText" rows="3" placeholder="Or paste menu lines like:&#10;Beef Burger - 160&#10;Fresh Mango Juice - 65"></textarea>
+        <div id="extractedPreview" class="extracted-preview hidden"></div>
+        <div class="modal-actions">
+          <button type="button" id="cancelImportPhoto" class="btn btn-outline">Close</button>
+          <button type="button" id="extractMenuBtn" class="btn btn-outline">Extract Items</button>
+          <button type="button" id="saveExtractedBtn" class="btn btn-primary hidden">Import All to Catalog</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
