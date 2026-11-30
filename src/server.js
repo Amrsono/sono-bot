@@ -67,6 +67,12 @@ function slugify(str) {
     .slice(0, 40) || `biz-${Date.now()}`;
 }
 
+function sanitizeBusiness(b) {
+  if (!b) return b;
+  const { whatsapp_access_token, ...rest } = b;
+  return { ...rest, has_access_token: Boolean(whatsapp_access_token) };
+}
+
 export function createRequestHandler(db) {
   return async (req, res) => {
     try {
@@ -110,7 +116,7 @@ export function createRequestHandler(db) {
           let audioBase64 = '';
           let mimeType = msg.mimeType || 'audio/ogg';
           if (msg.msgType === 'audio' && msg.mediaId) {
-            const media = await downloadWhatsAppMedia(msg.mediaId);
+            const media = await downloadWhatsAppMedia(msg.mediaId, business.whatsapp_access_token);
             if (media) {
               audioBase64 = media.base64;
               mimeType = media.mimeType;
@@ -129,6 +135,7 @@ export function createRequestHandler(db) {
           if (result.text) {
             await sendWhatsAppMessage({
               phoneNumberId: msg.phoneNumberId || business.phone_number_id,
+              accessToken: business.whatsapp_access_token,
               to: msg.phone,
               text: result.text,
               buttons: result.buttons,
@@ -234,7 +241,7 @@ export function createRequestHandler(db) {
                       b.id
                     )
                   ).cnt;
-            return { ...b, itemCount, activeCount };
+            return { ...sanitizeBusiness(b), itemCount, activeCount };
           })
         );
         return sendJson(res, 200, enriched);
@@ -257,10 +264,10 @@ export function createRequestHandler(db) {
         await db.run(
           `INSERT INTO businesses (
             id, name, type, category, currency, welcome_message,
-            phone_number_id, verify_token, open_hour, close_hour,
+            phone_number_id, whatsapp_access_token, verify_token, open_hour, close_hour,
             slot_interval_min, working_days, delivery_fee,
             instapay_handle, fawry_merchant_code, payment_methods, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           id,
           body.name.trim(),
           body.type,
@@ -268,6 +275,7 @@ export function createRequestHandler(db) {
           body.currency || 'EGP ',
           welcome,
           body.phone_number_id || '',
+          body.whatsapp_access_token || '',
           body.verify_token || 'sono-verify-2026',
           Number(body.open_hour ?? 9),
           Number(body.close_hour ?? 22),
@@ -280,7 +288,11 @@ export function createRequestHandler(db) {
           now
         );
 
-        return sendJson(res, 201, await db.get('SELECT * FROM businesses WHERE id = ?', id));
+        return sendJson(
+          res,
+          201,
+          sanitizeBusiness(await db.get('SELECT * FROM businesses WHERE id = ?', id))
+        );
       }
 
       const bizPatchMatch = pathname.match(/^\/api\/businesses\/([^/]+)$/);
@@ -291,10 +303,16 @@ export function createRequestHandler(db) {
 
         if (method === 'PATCH') {
           const body = await readJsonBody(req);
+          const nextToken = body.clear_access_token
+            ? ''
+            : body.whatsapp_access_token
+            ? String(body.whatsapp_access_token).trim()
+            : existing.whatsapp_access_token;
+
           await db.run(
             `UPDATE businesses SET
               name = ?, currency = ?, welcome_message = ?,
-              phone_number_id = ?, verify_token = ?,
+              phone_number_id = ?, whatsapp_access_token = ?, verify_token = ?,
               open_hour = ?, close_hour = ?, slot_interval_min = ?,
               working_days = ?, delivery_fee = ?,
               instapay_handle = ?, fawry_merchant_code = ?
@@ -303,6 +321,7 @@ export function createRequestHandler(db) {
             body.currency ?? existing.currency,
             body.welcome_message ?? existing.welcome_message,
             body.phone_number_id ?? existing.phone_number_id,
+            nextToken,
             body.verify_token ?? existing.verify_token,
             Number(body.open_hour ?? existing.open_hour),
             Number(body.close_hour ?? existing.close_hour),
@@ -313,7 +332,11 @@ export function createRequestHandler(db) {
             body.fawry_merchant_code ?? existing.fawry_merchant_code,
             bizId
           );
-          return sendJson(res, 200, await db.get('SELECT * FROM businesses WHERE id = ?', bizId));
+          return sendJson(
+            res,
+            200,
+            sanitizeBusiness(await db.get('SELECT * FROM businesses WHERE id = ?', bizId))
+          );
         }
 
         if (method === 'DELETE') {
@@ -466,6 +489,7 @@ export function createRequestHandler(db) {
           await logMessage(db, biz.id, booking.customer_phone, 'outbound', msg);
           await sendWhatsAppMessage({
             phoneNumberId: biz.phone_number_id,
+            accessToken: biz.whatsapp_access_token,
             to: booking.customer_phone,
             text: msg,
           });
@@ -513,6 +537,7 @@ export function createRequestHandler(db) {
           await logMessage(db, biz.id, order.customer_phone, 'outbound', msg);
           await sendWhatsAppMessage({
             phoneNumberId: biz.phone_number_id,
+            accessToken: biz.whatsapp_access_token,
             to: order.customer_phone,
             text: msg,
           });
@@ -574,6 +599,7 @@ export function createRequestHandler(db) {
           await logMessage(db, biz.id, phone, 'outbound', text, buttons);
           await sendWhatsAppMessage({
             phoneNumberId: biz.phone_number_id,
+            accessToken: biz.whatsapp_access_token,
             to: phone,
             text,
             buttons,
@@ -609,6 +635,7 @@ export function createRequestHandler(db) {
         await logMessage(db, biz.id, body.phone, 'outbound', body.text);
         await sendWhatsAppMessage({
           phoneNumberId: biz.phone_number_id,
+          accessToken: biz.whatsapp_access_token,
           to: body.phone,
           text: body.text,
         });

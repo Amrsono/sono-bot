@@ -150,6 +150,7 @@ export async function initDatabase(dbPath = process.env.DB_PATH || './data/bot.s
       currency TEXT NOT NULL DEFAULT 'EGP ',
       welcome_message TEXT NOT NULL,
       phone_number_id TEXT DEFAULT '',
+      whatsapp_access_token TEXT NOT NULL DEFAULT '',
       verify_token TEXT NOT NULL DEFAULT 'sono-verify-2026',
       open_hour INTEGER NOT NULL DEFAULT 9,
       close_hour INTEGER NOT NULL DEFAULT 22,
@@ -246,6 +247,7 @@ export async function initDatabase(dbPath = process.env.DB_PATH || './data/bot.s
   await ensureColumn(db, 'businesses', 'instapay_handle', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'businesses', 'fawry_merchant_code', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'businesses', 'payment_methods', "TEXT NOT NULL DEFAULT '[\"instapay\",\"fawry\",\"cod\"]'");
+  await ensureColumn(db, 'businesses', 'whatsapp_access_token', "TEXT NOT NULL DEFAULT ''");
 
   await ensureColumn(db, 'catalog_items', 'aliases', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'catalog_items', 'cost_price', 'REAL NOT NULL DEFAULT 0');

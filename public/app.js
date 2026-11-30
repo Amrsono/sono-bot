@@ -106,6 +106,17 @@ function fillSettingsForm() {
   form.delivery_fee.value = currentBiz.delivery_fee;
   form.phone_number_id.value = currentBiz.phone_number_id || '';
   form.verify_token.value = currentBiz.verify_token || '';
+  form.whatsapp_access_token.value = '';
+  const tokenBadge = el('tokenStatusBadge');
+  if (currentBiz.has_access_token) {
+    tokenBadge.textContent = 'Live Token Saved';
+    tokenBadge.className = 'pay-badge pay-paid';
+    form.whatsapp_access_token.placeholder = 'Token saved (paste a new token to replace)';
+  } else {
+    tokenBadge.textContent = 'Simulator Only (No Token)';
+    tokenBadge.className = 'pay-badge pay-unpaid';
+    form.whatsapp_access_token.placeholder = 'Paste permanent Meta System User token';
+  }
 
   el('slotIntervalLabel').classList.toggle('hidden', currentBiz.type !== 'booking');
   el('deliveryFeeLabel').classList.toggle('hidden', currentBiz.type !== 'ordering');
@@ -590,11 +601,13 @@ el('settingsForm').onsubmit = async (e) => {
       slot_interval_min: Number(fd.get('slot_interval_min')),
       delivery_fee: Number(fd.get('delivery_fee')),
       phone_number_id: fd.get('phone_number_id'),
+      whatsapp_access_token: fd.get('whatsapp_access_token'),
       verify_token: fd.get('verify_token'),
     }),
   });
   businesses = businesses.map((b) => (b.id === updated.id ? { ...b, ...updated } : b));
   currentBiz = businesses.find((b) => b.id === updated.id);
+  fillSettingsForm();
   renderSidebar();
   el('bizTitle').textContent = currentBiz.name;
   el('waContactName').textContent = currentBiz.name;

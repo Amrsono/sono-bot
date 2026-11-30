@@ -60,8 +60,8 @@ export function extractWhatsAppMessages(payload) {
 /**
  * Downloads media bytes from Meta Cloud API (for voice notes) when WHATSAPP_ACCESS_TOKEN is set.
  */
-export async function downloadWhatsAppMedia(mediaId) {
-  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+export async function downloadWhatsAppMedia(mediaId, customToken = '') {
+  const token = customToken || process.env.WHATSAPP_ACCESS_TOKEN;
   const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
   if (!token || !mediaId) return null;
 
@@ -87,8 +87,8 @@ export async function downloadWhatsAppMedia(mediaId) {
 /**
  * Sends a WhatsApp message via Meta Cloud API if WHATSAPP_ACCESS_TOKEN is set.
  */
-export async function sendWhatsAppMessage({ phoneNumberId, to, text, buttons = [] }) {
-  const token = process.env.WHATSAPP_ACCESS_TOKEN;
+export async function sendWhatsAppMessage({ phoneNumberId, accessToken = '', to, text, buttons = [] }) {
+  const token = accessToken || process.env.WHATSAPP_ACCESS_TOKEN;
   const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
 
   if (!token || !phoneNumberId || phoneNumberId.startsWith('demo-')) {

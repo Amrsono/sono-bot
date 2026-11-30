@@ -1,0 +1,11 @@
+ First, the basics are already table stakes in this space: guided button flows, location pins, menu with modifiers, in-chat payment, a live order board, status updates, one-tap sold-out and reorder campaigns (ordering.co, ordira.io, whatsgrowai.com, tezzu.in all list them). Building only those won't stand out.
+so My view on what could set us apart:
+
+1. Voice-note orders in local Arabic dialects, turned into a clean cart for the kitchen to confirm. Customers here send voice notes constantly, and few tools handle dialect well.
+2. Local payments built in: InstaPay, Fawry and cash on delivery with proper tracking of who actually paid.
+3. One-tap reorder ("the usual") and win-back messages to customers who went quiet.
+4. Margin-aware analytics: which items actually make money, not just which sell.
+5. Smooth handoff to a human when the bot is unsure, so it never improvises a wrong order.
+6. Setup in under 10 minutes: paste a menu photo and it builds the catalog.
+
+turso token: eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJpYXQiOjE3OTYwMzY5NDEsImlkIjoiMDFhMjJjMWQtZDQwMS03Y2MxLThjNWItNDU0NzcwYjIzM2U0Iiwia2lkIjoiaXJnaHlhbWFLeE1SOUJrOFg3TkM2TTN4VS1pbjlTNXpsS0ZtTkctLXJ0ayIsInJpZCI6Ijc0ODVmN2Y0LWRmNDMtNDIxYS1iNTMzLTQ4ODcxMzJlNzM4ZiJ9.rBAHSJdCmessp1id9ZkzdThjZzAAO9eOBBlRN6ZefVZUWKm9kesX2VJz59Y7vWrmt4bAFwIygL_BeB4j1O1ZCg

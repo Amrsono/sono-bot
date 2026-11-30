@@ -219,6 +219,25 @@ test('Analytics, Win-Back, Menu Photo Import, and Meta Webhook APIs work end-to-
     });
     assert.equal(extracted[0].msgType, 'audio');
     assert.equal(extracted[0].mediaId, 'media-1');
+    // 5. Per-business Meta Access Token is stored securely and masked in GET responses
+    const patchTokenRes = await fetch(`${baseUrl}/api/businesses/cairo-brew`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ whatsapp_access_token: 'EAAG-secret-client-token' }),
+    });
+    assert.equal(patchTokenRes.status, 200);
+    const patched = await patchTokenRes.json();
+    assert.equal(patched.has_access_token, true);
+    assert.equal(patched.whatsapp_access_token, undefined);
+
+    // Subsequent save with blank token preserves existing token
+    const patchBlankRes = await fetch(`${baseUrl}/api/businesses/cairo-brew`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Cairo Brew & Bites', whatsapp_access_token: '' }),
+    });
+    const patchedBlank = await patchBlankRes.json();
+    assert.equal(patchedBlank.has_access_token, true);
   } finally {
     server.close();
   }

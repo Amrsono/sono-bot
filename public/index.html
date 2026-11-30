@@ -148,6 +148,13 @@
               Webhook Verify Token
               <input type="text" name="verify_token" />
             </label>
+            <label class="full-width">
+              <span style="display:flex; justify-content:space-between; align-items:center;">
+                <span>Meta WhatsApp Access Token (Per-Client System User Token)</span>
+                <span id="tokenStatusBadge" class="pay-badge pay-unpaid">Simulator Only</span>
+              </span>
+              <input type="password" name="whatsapp_access_token" placeholder="Paste permanent Meta System User token (leave blank to keep existing)" autocomplete="off" />
+            </label>
             <div class="full-width webhook-info">
               <div><strong>Webhook Callback URL:</strong> <code id="webhookUrlPreview"></code></div>
               <small>Supports text, interactive buttons, and Arabic dialect voice notes (set <code>GEMINI_API_KEY</code> for live audio transcription &amp; menu photo OCR).</small>
