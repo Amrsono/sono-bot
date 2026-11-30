@@ -174,6 +174,7 @@ export async function initDatabase(dbPath = process.env.DB_PATH || './data/bot.s
       cost_price REAL NOT NULL DEFAULT 0,
       duration_min INTEGER NOT NULL DEFAULT 30,
       modifiers_json TEXT NOT NULL DEFAULT '[]',
+      photo TEXT NOT NULL DEFAULT '',
       sold_out INTEGER NOT NULL DEFAULT 0,
       active INTEGER NOT NULL DEFAULT 1,
       sort_order INTEGER NOT NULL DEFAULT 0
@@ -253,6 +254,7 @@ export async function initDatabase(dbPath = process.env.DB_PATH || './data/bot.s
   await ensureColumn(db, 'catalog_items', 'aliases', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'catalog_items', 'cost_price', 'REAL NOT NULL DEFAULT 0');
   await ensureColumn(db, 'catalog_items', 'modifiers_json', "TEXT NOT NULL DEFAULT '[]'");
+  await ensureColumn(db, 'catalog_items', 'photo', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'catalog_items', 'sold_out', 'INTEGER NOT NULL DEFAULT 0');
 
   await ensureColumn(db, 'bookings', 'cost_price', 'REAL NOT NULL DEFAULT 0');

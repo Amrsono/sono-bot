@@ -1,5 +1,8 @@
 let businesses = [];
 let currentBiz = null;
+let catalogItems = [];
+let editingItemId = null;
+let itemPhotoData = '';
 let pendingExtractedItems = [];
 let uploadedPhotoBase64 = '';
 let uploadedPhotoMime = 'image/jpeg';
@@ -20,7 +23,8 @@ function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function formatWaText(text) {
@@ -293,6 +297,7 @@ window.verifyOrderPayment = async (id) => {
 
 async function loadCatalog() {
   const items = await api(`/api/businesses/${currentBiz.id}/items`);
+  catalogItems = items;
   const list = el('catalogList');
   if (items.length === 0) {
     list.innerHTML = `<div class="empty-state">No items yet. Click "📸 Import Menu Photo" or "+ Add Item" above.</div>`;
@@ -302,17 +307,24 @@ async function loadCatalog() {
   list.innerHTML = items
     .map((item) => {
       const margin = item.price > 0 ? Math.round(((item.price - (item.cost_price || 0)) / item.price) * 100) : 0;
+      const thumbHtml = item.photo
+        ? `<img class="catalog-thumb" src="${escapeHtml(item.photo)}" alt="${escapeHtml(item.name)}" />`
+        : '';
       return `
       <div class="catalog-row ${item.active ? '' : 'inactive'}">
-        <div class="catalog-info">
-          <h4>
-            ${escapeHtml(item.name)}
-            ${item.sold_out ? '<span class="sold-out-pill">SOLD OUT</span>' : ''}
-          </h4>
-          <p>${escapeHtml(item.description || '')} • Cost: ${fmtMoney(item.cost_price || 0)} • Margin: <strong>${margin}%</strong></p>
+        <div class="catalog-main">
+          ${thumbHtml}
+          <div class="catalog-info">
+            <h4>
+              ${escapeHtml(item.name)}
+              ${item.sold_out ? '<span class="sold-out-pill">SOLD OUT</span>' : ''}
+            </h4>
+            <p>${escapeHtml(item.description || '')} • Cost: ${fmtMoney(item.cost_price || 0)} • Margin: <strong>${margin}%</strong></p>
+          </div>
         </div>
         <div class="catalog-actions">
           <span class="price-tag">${fmtMoney(item.price)}</span>
+          <button class="btn btn-outline btn-sm" onclick="editItem(${item.id})">Edit</button>
           <button class="btn btn-outline btn-sm" onclick="toggleSoldOut(${item.id}, ${item.sold_out ? 0 : 1})">
             ${item.sold_out ? 'Restock' : '1-Tap Sold Out'}
           </button>
@@ -707,26 +719,132 @@ el('newBizForm').onsubmit = async (e) => {
   await selectBusiness(created.id);
 };
 
-el('addItemBtn').onclick = () => {
-  el('newItemDurationWrap').classList.toggle('hidden', currentBiz.type !== 'booking');
-  el('newItemModal').classList.remove('hidden');
+function setItemPhotoPreview(src) {
+  itemPhotoData = src || '';
+  const wrap = el('itemPhotoPreviewWrap');
+  const img = el('itemPhotoPreview');
+  if (itemPhotoData) {
+    img.src = itemPhotoData;
+    wrap.classList.remove('hidden');
+  } else {
+    img.removeAttribute('src');
+    wrap.classList.add('hidden');
+  }
+}
+
+function resizeImageToDataUrl(file, maxSize = 480) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+el('itemPhotoFile').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const dataUrl = await resizeImageToDataUrl(file);
+  el('itemPhotoUrl').value = '';
+  setItemPhotoPreview(dataUrl);
 };
-el('cancelNewItem').onclick = () => el('newItemModal').classList.add('hidden');
+
+el('itemPhotoUrl').oninput = (e) => {
+  const url = e.target.value.trim();
+  if (url) el('itemPhotoFile').value = '';
+  setItemPhotoPreview(url);
+};
+
+el('removeItemPhotoBtn').onclick = () => {
+  el('itemPhotoFile').value = '';
+  el('itemPhotoUrl').value = '';
+  setItemPhotoPreview('');
+};
+
+function openItemModal(item = null) {
+  const form = el('newItemForm');
+  form.reset();
+  el('itemPhotoFile').value = '';
+  editingItemId = item ? item.id : null;
+
+  el('itemModalTitle').textContent = item ? 'Edit Service / Product' : 'Add Service / Product';
+  el('saveItemBtn').textContent = item ? 'Save Changes' : 'Add Item';
+  el('newItemDurationWrap').classList.toggle('hidden', currentBiz.type !== 'booking');
+
+  if (item) {
+    form.elements.name.value = item.name || '';
+    form.elements.aliases.value = item.aliases || '';
+    form.elements.description.value = item.description || '';
+    form.elements.price.value = item.price ?? 0;
+    form.elements.cost_price.value = item.cost_price ?? 0;
+    form.elements.duration_min.value = item.duration_min ?? 30;
+    const photo = item.photo || '';
+    el('itemPhotoUrl').value = photo.startsWith('data:') ? '' : photo;
+    setItemPhotoPreview(photo);
+  } else {
+    el('itemPhotoUrl').value = '';
+    setItemPhotoPreview('');
+  }
+
+  el('newItemModal').classList.remove('hidden');
+}
+
+el('addItemBtn').onclick = () => openItemModal(null);
+
+window.editItem = (id) => {
+  const item = catalogItems.find((i) => i.id === id);
+  if (!item) return;
+  openItemModal(item);
+};
+
+el('cancelNewItem').onclick = () => {
+  editingItemId = null;
+  el('newItemModal').classList.add('hidden');
+};
+
 el('newItemForm').onsubmit = async (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
-  await api(`/api/businesses/${currentBiz.id}/items`, {
-    method: 'POST',
-    body: JSON.stringify({
-      name: fd.get('name'),
-      aliases: fd.get('aliases'),
-      description: fd.get('description'),
-      price: Number(fd.get('price')),
-      cost_price: Number(fd.get('cost_price')),
-      duration_min: Number(fd.get('duration_min') || 30),
-    }),
-  });
+  const payload = {
+    name: fd.get('name'),
+    aliases: fd.get('aliases'),
+    description: fd.get('description'),
+    price: Number(fd.get('price')),
+    cost_price: Number(fd.get('cost_price')),
+    duration_min: Number(fd.get('duration_min') || 30),
+    photo: itemPhotoData || '',
+  };
+
+  if (editingItemId !== null) {
+    await api(`/api/items/${editingItemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  } else {
+    await api(`/api/businesses/${currentBiz.id}/items`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  editingItemId = null;
   e.target.reset();
+  setItemPhotoPreview('');
   el('newItemModal').classList.add('hidden');
   await loadCatalog();
 };

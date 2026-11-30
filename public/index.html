@@ -243,10 +243,10 @@
     </div>
   </div>
 
-  <!-- Modal: Add Catalog Item -->
+  <!-- Modal: Add / Edit Catalog Item -->
   <div id="newItemModal" class="modal hidden">
     <div class="modal-card">
-      <h3>Add Service / Product</h3>
+      <h3 id="itemModalTitle">Add Service / Product</h3>
       <form id="newItemForm" class="form-stack">
         <label>
           Name
@@ -274,9 +274,20 @@
           Duration (minutes)
           <input type="number" name="duration_min" min="15" step="15" value="30" />
         </label>
+        <div class="item-photo-field">
+          <label>
+            Photo (upload or image URL)
+            <input type="file" id="itemPhotoFile" accept="image/*" />
+          </label>
+          <input type="url" id="itemPhotoUrl" name="photo_url" placeholder="Or paste image URL (https://...)" />
+          <div id="itemPhotoPreviewWrap" class="item-photo-preview-wrap hidden">
+            <img id="itemPhotoPreview" class="item-photo-preview" alt="Item preview" />
+            <button type="button" id="removeItemPhotoBtn" class="btn btn-outline btn-sm">Remove Photo</button>
+          </div>
+        </div>
         <div class="modal-actions">
           <button type="button" id="cancelNewItem" class="btn btn-outline">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add Item</button>
+          <button type="submit" id="saveItemBtn" class="btn btn-primary">Add Item</button>
         </div>
       </form>
     </div>

@@ -370,8 +370,8 @@ export function createRequestHandler(db) {
           const info = await db.run(
             `INSERT INTO catalog_items (
               business_id, name, aliases, description, price, cost_price,
-              duration_min, modifiers_json, sold_out, active, sort_order
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?)`,
+              duration_min, modifiers_json, photo, sold_out, active, sort_order
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?)`,
             bizId,
             body.name.trim(),
             body.aliases || '',
@@ -380,6 +380,7 @@ export function createRequestHandler(db) {
             Number(body.cost_price ?? 0),
             Number(body.duration_min ?? 30),
             JSON.stringify(body.modifiers || []),
+            typeof body.photo === 'string' ? body.photo.trim() : '',
             Number(body.sort_order ?? 99)
           );
           return sendJson(
@@ -436,17 +437,20 @@ export function createRequestHandler(db) {
 
         if (method === 'PATCH') {
           const body = await readJsonBody(req);
+          const nextName =
+            typeof body.name === 'string' && body.name.trim() ? body.name.trim() : existing.name;
           await db.run(
             `UPDATE catalog_items SET
               name = ?, aliases = ?, description = ?, price = ?, cost_price = ?,
-              duration_min = ?, sold_out = ?, active = ?
+              duration_min = ?, photo = ?, sold_out = ?, active = ?
              WHERE id = ?`,
-            body.name ?? existing.name,
+            nextName,
             body.aliases ?? existing.aliases,
             body.description ?? existing.description,
             Number(body.price ?? existing.price),
             Number(body.cost_price ?? existing.cost_price),
             Number(body.duration_min ?? existing.duration_min),
+            body.photo !== undefined ? String(body.photo || '').trim() : existing.photo || '',
             body.sold_out !== undefined ? (body.sold_out ? 1 : 0) : existing.sold_out,
             body.active !== undefined ? (body.active ? 1 : 0) : existing.active,
             itemId

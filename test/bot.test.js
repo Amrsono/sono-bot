@@ -238,6 +238,44 @@ test('Analytics, Win-Back, Menu Photo Import, and Meta Webhook APIs work end-to-
     });
     const patchedBlank = await patchBlankRes.json();
     assert.equal(patchedBlank.has_access_token, true);
+
+    // 6. Catalog item creation and editing (name, description, price, cost, aliases, photo)
+    const createItemRes = await fetch(`${baseUrl}/api/businesses/cairo-brew/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Grilled Shrimp',
+        aliases: 'جمبري مشوي',
+        description: 'Fresh grilled shrimp',
+        price: 410,
+        cost_price: 400,
+        photo: 'https://example.com/shrimp.jpg',
+      }),
+    });
+    assert.equal(createItemRes.status, 201);
+    const createdItem = await createItemRes.json();
+    assert.equal(createdItem.photo, 'https://example.com/shrimp.jpg');
+
+    const editItemRes = await fetch(`${baseUrl}/api/items/${createdItem.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Jumbo Grilled Shrimp',
+        aliases: 'جمبري جامبو',
+        description: 'Charcoal-grilled jumbo shrimp with lemon butter',
+        price: 450,
+        cost_price: 380,
+        photo: 'data:image/jpeg;base64,ZmFrZQ==',
+      }),
+    });
+    assert.equal(editItemRes.status, 200);
+    const editedItem = await editItemRes.json();
+    assert.equal(editedItem.name, 'Jumbo Grilled Shrimp');
+    assert.equal(editedItem.description, 'Charcoal-grilled jumbo shrimp with lemon butter');
+    assert.equal(editedItem.price, 450);
+    assert.equal(editedItem.cost_price, 380);
+    assert.equal(editedItem.aliases, 'جمبري جامبو');
+    assert.equal(editedItem.photo, 'data:image/jpeg;base64,ZmFrZQ==');
   } finally {
     server.close();
   }
