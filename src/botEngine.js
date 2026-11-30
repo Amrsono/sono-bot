@@ -189,7 +189,7 @@ export async function handleInboundMessage(
     return { text: null, buttons: [], state: 'human_handoff' };
   }
 
-  if (msgType === 'audio' && business.type === 'ordering') {
+  if (msgType === 'audio') {
     const catalog = await getAllEnabledCatalog(db, business.id);
     const parsed = await parseVoiceOrder({
       catalog,
@@ -199,7 +199,7 @@ export async function handleInboundMessage(
     });
 
     if (parsed.confidence < 0.72 || !parsed.items || parsed.items.length === 0) {
-      const reason = `Voice note (${Math.round(parsed.confidence * 100)}% conf): "${parsed.transcript || cleanText}" — ${parsed.ambiguity_reason}`;
+      const reason = `Voice note (${Math.round(parsed.confidence * 100)}% conf): "${parsed.transcript || cleanText || '[audio]'}" — ${parsed.ambiguity_reason}`;
       return reply(
         `سمعنا الفويس نوت بتاعك بس حابين نأكد الطلب معاك عشان ما نغلطش فيه 🙏\n\nI've forwarded your voice note to the *${business.name}* team to confirm with you directly.\n\n_(Type *menu* to browse the menu instead.)_`,
         [{ id: 'menu', title: 'Browse Menu' }],
@@ -207,6 +207,31 @@ export async function handleInboundMessage(
         {},
         undefined,
         reason
+      );
+    }
+
+    if (business.type === 'booking') {
+      const selected = parsed.items[0];
+      const liveSvc = catalog.find((c) => c.id === selected.item_id) || selected;
+      const dates = getUpcomingWorkingDates(workingDays, 5, nowDate);
+      const draft = {
+        serviceId: liveSvc.id,
+        serviceName: liveSvc.name,
+        price: liveSvc.price,
+        costPrice: liveSvc.cost_price || 0,
+        durationMin: liveSvc.duration_min || 30,
+        availableDates: dates,
+      };
+      const dateLines = dates.map((d, idx) => `*${idx + 1}.* ${formatDateLabel(d)} (${d})`);
+      const buttons = dates.slice(0, 3).map((d, idx) => ({
+        id: `date_${d}`,
+        title: `${idx + 1}. ${formatDateLabel(d)}`.slice(0, 20),
+      }));
+      return reply(
+        `🎤 *Got your voice request!*\n_"${parsed.transcript}"_\n\nService: *${liveSvc.name}* (${money(business, liveSvc.price)}, ${draft.durationMin} min)\n\nWhich day works best?\n\n${dateLines.join('\n')}`,
+        buttons,
+        'choose_date',
+        draft
       );
     }
 

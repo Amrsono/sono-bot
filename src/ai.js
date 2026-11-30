@@ -112,17 +112,19 @@ If any item is not in the catalog, sold out, or ambiguous, set confidence below 
     }
   }
 
-  return deterministicDialectParser(catalog, transcript);
+  return deterministicDialectParser(catalog, transcript, Boolean(audioBase64));
 }
 
-function deterministicDialectParser(catalog, transcript) {
+function deterministicDialectParser(catalog, transcript, hasRawAudio = false) {
   const clean = String(transcript || '').trim();
   if (!clean) {
     return {
       transcript: '',
       items: [],
       confidence: 0.2,
-      ambiguity_reason: 'Empty or unreadable voice note.',
+      ambiguity_reason: hasRawAudio
+        ? 'Live audio received, but GEMINI_API_KEY is not configured on the server to transcribe audio.'
+        : 'Empty or unreadable voice note.',
     };
   }
 

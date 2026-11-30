@@ -780,9 +780,21 @@ body {
   color: #fff;
   border: none;
   width: 36px;
+  height: 36px;
   border-radius: 50%;
   cursor: pointer;
   font-size: 15px;
+  flex-shrink: 0;
+}
+
+.wa-voice-btn.recording {
+  background: #dc2626;
+  animation: pulse-rec 1s infinite;
+}
+
+@keyframes pulse-rec {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 
 .select-sm {

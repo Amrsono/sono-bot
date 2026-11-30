@@ -531,15 +531,26 @@ function renderSimulatorMessages(messages) {
     .join('');
 }
 
-window.sendSimText = async (text, msgType = 'text') => {
+window.sendSimText = async (text, msgType = 'text', extra = {}) => {
   const phone = el('simPhone').value.trim() || '+201001112233';
   const name = el('simName').value.trim();
-  const data = await api('/api/simulate', {
-    method: 'POST',
-    body: JSON.stringify({ businessId: currentBiz.id, phone, name, text, msgType }),
-  });
-  renderSimulatorMessages(data.messages);
-  await Promise.all([loadActivity(), loadAnalytics(), loadWinback(), loadHandoffs()]);
+  try {
+    const data = await api('/api/simulate', {
+      method: 'POST',
+      body: JSON.stringify({
+        businessId: currentBiz.id,
+        phone,
+        name,
+        text,
+        msgType,
+        ...extra,
+      }),
+    });
+    renderSimulatorMessages(data.messages);
+    await Promise.all([loadActivity(), loadAnalytics(), loadWinback(), loadHandoffs()]);
+  } catch (err) {
+    alert(`Simulator error: ${err.message}`);
+  }
 };
 
 el('waInputForm').onsubmit = async (e) => {
@@ -551,12 +562,70 @@ el('waInputForm').onsubmit = async (e) => {
   await window.sendSimText(text, 'text');
 };
 
+let mediaRecorder = null;
+let recordedChunks = [];
+
 el('sendVoiceBtn').onclick = async () => {
+  const btn = el('sendVoiceBtn');
   const input = el('waInput');
   const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  await window.sendSimText(text, 'audio');
+
+  // If user typed text, send it as a simulated Arabic/English voice-note transcript
+  if (text && (!mediaRecorder || mediaRecorder.state === 'inactive')) {
+    input.value = '';
+    await window.sendSimText(text, 'audio');
+    return;
+  }
+
+  // Stop active recording
+  if (mediaRecorder && mediaRecorder.state === 'recording') {
+    mediaRecorder.stop();
+    btn.classList.remove('recording');
+    btn.textContent = '🎤';
+    return;
+  }
+
+  // Start real microphone recording
+  if (!navigator.mediaDevices?.getUserMedia) {
+    alert('Microphone recording is not supported in this browser. Type a message or tap one of the voice-note chips above.');
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm')
+      ? 'audio/webm'
+      : MediaRecorder.isTypeSupported('audio/mp4')
+      ? 'audio/mp4'
+      : '';
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    recordedChunks = [];
+
+    mediaRecorder.ondataavailable = (ev) => {
+      if (ev.data.size > 0) recordedChunks.push(ev.data);
+    };
+
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const actualMime = mediaRecorder.mimeType || 'audio/webm';
+      const blob = new Blob(recordedChunks, { type: actualMime });
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const dataUrl = String(reader.result || '');
+        const audioBase64 = dataUrl.split(',')[1] || '';
+        if (audioBase64) {
+          await window.sendSimText('', 'audio', { audioBase64, mimeType: actualMime });
+        }
+      };
+      reader.readAsDataURL(blob);
+    };
+
+    mediaRecorder.start();
+    btn.classList.add('recording');
+    btn.textContent = '⏹';
+  } catch (err) {
+    alert(`Could not access microphone: ${err.message}`);
+  }
 };
 
 el('voiceSampleClear').onclick = () =>
