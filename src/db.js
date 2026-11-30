@@ -1,4 +1,3 @@
-import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -95,7 +94,8 @@ function createTursoAdapter(databaseUrl, authToken) {
   };
 }
 
-function createLocalSqliteAdapter(dbPath) {
+async function createLocalSqliteAdapter(dbPath) {
+  const { DatabaseSync } = await import('node:sqlite');
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
@@ -139,7 +139,7 @@ export async function initDatabase(dbPath = process.env.DB_PATH || './data/bot.s
   const db =
     tursoUrl && tursoToken && dbPath !== ':memory:'
       ? createTursoAdapter(tursoUrl, tursoToken)
-      : createLocalSqliteAdapter(dbPath);
+      : await createLocalSqliteAdapter(dbPath);
 
   await db.exec(`
     CREATE TABLE IF NOT EXISTS businesses (
