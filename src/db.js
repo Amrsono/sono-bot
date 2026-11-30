@@ -95,7 +95,8 @@ function createTursoAdapter(databaseUrl, authToken) {
 }
 
 async function createLocalSqliteAdapter(dbPath) {
-  const { DatabaseSync } = await import('node:sqlite');
+  const modName = 'node:sqlite';
+  const { DatabaseSync } = await import(modName);
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }

@@ -80,6 +80,14 @@ export function createRequestHandler(db) {
       const pathname = url.pathname;
       const method = req.method;
 
+      if (method === 'GET' && pathname === '/api/health') {
+        return sendJson(res, 200, {
+          ok: true,
+          node: process.version,
+          tursoConfigured: Boolean(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),
+        });
+      }
+
       // 1. Meta WhatsApp Webhook Verification
       if (method === 'GET' && pathname === '/webhook') {
         const mode = url.searchParams.get('hub.mode');
