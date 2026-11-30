@@ -45,6 +45,71 @@ function normalizeArabic(str) {
     .trim();
 }
 
+let cachedGeminiModel = null;
+
+async function resolveGeminiModel(apiKey) {
+  if (process.env.GEMINI_MODEL) return process.env.GEMINI_MODEL;
+  if (cachedGeminiModel) return cachedGeminiModel;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+    if (res.ok) {
+      const data = await res.json();
+      const models = (data.models || []).filter((m) =>
+        (m.supportedGenerationMethods || []).includes('generateContent')
+      );
+      const preferredOrder = [
+        'gemini-3.8-flash',
+        'gemini-3.5-flash',
+        'gemini-3.1-flash-lite',
+        'gemini-3-flash',
+        'gemini-2.5-flash',
+      ];
+      for (const pref of preferredOrder) {
+        const hit = models.find((m) => m.name === `models/${pref}` || m.name.includes(pref));
+        if (hit) {
+          cachedGeminiModel = hit.name.replace(/^models\//, '');
+          return cachedGeminiModel;
+        }
+      }
+      const anyFlash = models.find((m) => m.name.includes('flash'));
+      if (anyFlash) {
+        cachedGeminiModel = anyFlash.name.replace(/^models\//, '');
+        return cachedGeminiModel;
+      }
+    }
+  } catch {
+    // Fall back to default
+  }
+  return 'gemini-3.8-flash';
+}
+
+async function callGeminiJson(apiKey, parts) {
+  const model = await resolveGeminiModel(apiKey);
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    if (res.status === 404) cachedGeminiModel = null;
+    const errBody = await res.text();
+    throw new Error(`Gemini (${model}) ${res.status}: ${errBody.slice(0, 180)}`);
+  }
+
+  const data = await res.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!raw) throw new Error(`Gemini (${model}) returned empty response.`);
+  return JSON.parse(raw);
+}
+
 /**
  * Parses a voice-note order (audio or Arabic/English dialect transcript) into
  * structured cart items + confidence score.
@@ -90,34 +155,10 @@ If any item is not in the catalog, sold out, or ambiguous, set confidence below 
         parts.push({ text: `Transcript: "${transcript}"` });
       }
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        }
-      );
-
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return parsed;
-        }
-        geminiError = 'Gemini returned empty response.';
-      } else {
-        const errBody = await res.text();
-        geminiError = `Gemini ${res.status}: ${errBody.slice(0, 160)}`;
-        console.error('Gemini voice error:', geminiError);
-      }
+      return await callGeminiJson(apiKey, parts);
     } catch (err) {
-      geminiError = `Gemini exception: ${err.message}`;
-      console.error('Gemini voice exception:', err);
+      geminiError = err.message;
+      console.error('Gemini voice error:', geminiError);
     }
   }
 
@@ -282,17 +323,10 @@ export async function extractMenuFromPhoto({
 
   if (apiKey && imageBase64) {
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      const cleanMime = String(mimeType || 'image/jpeg').split(';')[0].trim();
+      const parsed = await callGeminiJson(apiKey, [
         {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `Extract all menu items or services from this photo into valid JSON:
+          text: `Extract all menu items or services from this photo into valid JSON:
 {
   "items": [
     {
@@ -307,24 +341,10 @@ export async function extractMenuFromPhoto({
   ]
 }
 Estimate cost_price as ~35-45% of price if not shown.`,
-                  },
-                  { inlineData: { mimeType, data: imageBase64 } },
-                ],
-              },
-            ],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        }
-      );
-
-      if (res.ok) {
-        const data = await res.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.items)) return parsed.items;
-        }
-      }
+        },
+        { inlineData: { mimeType: cleanMime, data: imageBase64 } },
+      ]);
+      if (Array.isArray(parsed.items)) return parsed.items;
     } catch {
       // Fall through to text/sample parser
     }
