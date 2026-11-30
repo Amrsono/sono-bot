@@ -815,12 +815,130 @@ body {
 @media (max-width: 1050px) {
   .app-shell {
     grid-template-columns: 220px 1fr;
-    grid-template-rows: 1fr 420px;
+    grid-template-rows: 1fr 440px;
   }
   .simulator-panel {
     grid-column: 1 / -1;
-    height: 420px;
+    height: 440px;
     border-left: none;
     border-top: 1px solid var(--border);
+  }
+}
+
+#analyticsTableWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  body {
+    height: auto;
+    min-height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
+  }
+
+  .sidebar {
+    padding: 12px;
+    overflow: visible;
+  }
+
+  .brand {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+
+  .business-list {
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 8px;
+  }
+
+  .biz-item {
+    min-width: 175px;
+    flex-shrink: 0;
+  }
+
+  .nav-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .nav-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .main-panel {
+    padding: 14px;
+    overflow: visible;
+  }
+
+  .main-header {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .panel-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .catalog-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .catalog-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .form-grid,
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .handoff-row {
+    flex-wrap: wrap;
+  }
+
+  .handoff-row input {
+    min-width: 180px;
+  }
+
+  .simulator-panel {
+    grid-column: 1;
+    height: 75dvh;
+    min-height: 460px;
+    max-height: 620px;
+    width: 100%;
+  }
+
+  .wa-sim-bar input {
+    min-width: 0;
   }
 }
