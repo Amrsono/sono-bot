@@ -125,6 +125,58 @@ function fillSettingsForm() {
   el('slotIntervalLabel').classList.toggle('hidden', currentBiz.type !== 'booking');
   el('deliveryFeeLabel').classList.toggle('hidden', currentBiz.type !== 'ordering');
   el('webhookUrlPreview').textContent = `${window.location.origin}/webhook`;
+  renderHelpMetaStatus();
+}
+
+function getHelpChecklistKey() {
+  return currentBiz ? `sono_meta_setup_${currentBiz.id}` : 'sono_meta_setup_default';
+}
+
+function renderHelpMetaStatus() {
+  if (!currentBiz) return;
+  const webhookUrl = `${window.location.origin}/webhook`;
+  const phoneId = (currentBiz.phone_number_id || '').trim();
+  const hasRealPhoneId = Boolean(phoneId && !phoneId.startsWith('demo-'));
+  const hasToken = Boolean(currentBiz.has_access_token);
+  const verifyToken = (currentBiz.verify_token || '').trim() || 'sono-verify-2026';
+
+  el('helpBizName').textContent = currentBiz.name;
+  el('helpWebhookUrl').textContent = webhookUrl;
+  el('helpVerifyToken').textContent = verifyToken;
+
+  const phoneBadge = el('helpPhoneIdStatus');
+  phoneBadge.textContent = hasRealPhoneId ? 'Configured' : 'Missing';
+  phoneBadge.className = `pay-badge ${hasRealPhoneId ? 'pay-paid' : 'pay-unpaid'}`;
+
+  const tokenBadge = el('helpTokenStatus');
+  tokenBadge.textContent = hasToken ? 'Saved' : 'Missing';
+  tokenBadge.className = `pay-badge ${hasToken ? 'pay-paid' : 'pay-unpaid'}`;
+
+  const verifyBadge = el('helpVerifyStatus');
+  verifyBadge.textContent = verifyToken ? 'Ready' : 'Missing';
+  verifyBadge.className = `pay-badge ${verifyToken ? 'pay-paid' : 'pay-unpaid'}`;
+
+  const overallBadge = el('helpOverallBadge');
+  if (hasRealPhoneId && hasToken) {
+    overallBadge.textContent = 'Ready for Live WhatsApp';
+    overallBadge.className = 'pay-badge pay-paid';
+  } else {
+    overallBadge.textContent = 'Simulator Only';
+    overallBadge.className = 'pay-badge pay-unpaid';
+  }
+
+  let savedSteps = {};
+  try {
+    savedSteps = JSON.parse(localStorage.getItem(getHelpChecklistKey()) || '{}');
+  } catch {
+    savedSteps = {};
+  }
+
+  document.querySelectorAll('.help-step-check').forEach((cb) => {
+    const checked = Boolean(savedSteps[cb.dataset.step]);
+    cb.checked = checked;
+    cb.closest('.help-step')?.classList.toggle('done', checked);
+  });
 }
 
 async function loadActivity() {
@@ -663,6 +715,43 @@ document.querySelectorAll('.nav-tab').forEach((tab) => {
     document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
     tab.classList.add('active');
     el(`tab-${tab.dataset.tab}`).classList.add('active');
+  };
+});
+
+// Help & Meta Setup Interactions
+el('goToSettingsBtn').onclick = () => {
+  const settingsTab = document.querySelector('.nav-tab[data-tab="settings"]');
+  settingsTab?.click();
+};
+
+document.querySelectorAll('.help-copy-btn').forEach((btn) => {
+  btn.onclick = async () => {
+    const target = el(btn.dataset.copyTarget);
+    if (!target) return;
+    try {
+      await navigator.clipboard.writeText(target.textContent);
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1500);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  };
+});
+
+document.querySelectorAll('.help-step-check').forEach((cb) => {
+  cb.onchange = () => {
+    cb.closest('.help-step')?.classList.toggle('done', cb.checked);
+    let savedSteps = {};
+    try {
+      savedSteps = JSON.parse(localStorage.getItem(getHelpChecklistKey()) || '{}');
+    } catch {
+      savedSteps = {};
+    }
+    savedSteps[cb.dataset.step] = cb.checked;
+    localStorage.setItem(getHelpChecklistKey(), JSON.stringify(savedSteps));
   };
 });
 

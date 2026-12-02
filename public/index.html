@@ -34,6 +34,7 @@
         <button class="nav-tab" data-tab="analytics">Margin Analytics</button>
         <button class="nav-tab" data-tab="winback">Win-Back &amp; Usual</button>
         <button class="nav-tab" data-tab="settings">Settings &amp; Payments</button>
+        <button class="nav-tab" data-tab="help">Help &amp; Meta Setup</button>
       </nav>
     </aside>
 
@@ -164,6 +165,104 @@
               <span id="settingsSavedMsg" class="saved-msg hidden">Saved!</span>
             </div>
           </form>
+        </div>
+      </section>
+
+      <!-- Tab: Help & Meta WhatsApp Cloud API Setup -->
+      <section id="tab-help" class="tab-content">
+        <div class="settings-card help-card">
+          <div class="help-header">
+            <div>
+              <h2>Meta WhatsApp Cloud API Setup Guide</h2>
+              <p class="sub-note">Follow these steps whenever onboarding a new client business to connect live WhatsApp.</p>
+            </div>
+            <button type="button" id="goToSettingsBtn" class="btn btn-primary btn-sm">Open Settings &amp; Payments</button>
+          </div>
+
+          <!-- Live Status for Selected Business -->
+          <div class="help-status-box">
+            <div class="help-status-title">
+              <span>Current Business Status: <strong id="helpBizName">—</strong></span>
+              <span id="helpOverallBadge" class="pay-badge pay-unpaid">Not Configured</span>
+            </div>
+            <div class="help-status-grid">
+              <div class="help-status-item">
+                <span class="help-status-label">Phone Number ID</span>
+                <span id="helpPhoneIdStatus" class="pay-badge pay-unpaid">Missing</span>
+              </div>
+              <div class="help-status-item">
+                <span class="help-status-label">Access Token</span>
+                <span id="helpTokenStatus" class="pay-badge pay-unpaid">Missing</span>
+              </div>
+              <div class="help-status-item">
+                <span class="help-status-label">Verify Token</span>
+                <span id="helpVerifyStatus" class="pay-badge pay-paid">Ready</span>
+              </div>
+            </div>
+            <div class="help-copy-rows">
+              <div class="help-copy-row">
+                <span class="help-copy-label">Callback URL:</span>
+                <code id="helpWebhookUrl"></code>
+                <button type="button" class="btn btn-outline btn-sm help-copy-btn" data-copy-target="helpWebhookUrl">Copy</button>
+              </div>
+              <div class="help-copy-row">
+                <span class="help-copy-label">Verify Token:</span>
+                <code id="helpVerifyToken"></code>
+                <button type="button" class="btn btn-outline btn-sm help-copy-btn" data-copy-target="helpVerifyToken">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Checklist -->
+          <div class="help-steps" id="helpStepsList">
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="1" />
+              <div class="help-step-body">
+                <div class="help-step-title">1. Create Meta App &amp; Add WhatsApp Product</div>
+                <p>Go to <a href="https://developers.facebook.com/" target="_blank" rel="noopener">Meta for Developers</a> &rarr; <strong>My Apps</strong> &rarr; <strong>Create App</strong> &rarr; choose <strong>Other</strong> &rarr; <strong>Business</strong>, then add the <strong>WhatsApp</strong> product.</p>
+              </div>
+            </label>
+
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="2" />
+              <div class="help-step-body">
+                <div class="help-step-title">2. Get Phone Number ID &amp; Access Token</div>
+                <p>Open <strong>WhatsApp &rarr; API Setup</strong>. Copy the <strong>Phone number ID</strong> and <strong>Access Token</strong> (use a permanent <em>System User Token</em> in production). If testing, add the recipient WhatsApp number under <strong>To</strong> and verify the OTP.</p>
+              </div>
+            </label>
+
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="3" />
+              <div class="help-step-body">
+                <div class="help-step-title">3. Ensure Public HTTPS Endpoint</div>
+                <p>Meta requires a public <code>https://</code> URL. Use your deployed domain (e.g. Vercel) or, for local testing on port 3000, expose it with <code>ngrok http 3000</code> or <code>cloudflared tunnel --url http://localhost:3000</code>.</p>
+              </div>
+            </label>
+
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="4" />
+              <div class="help-step-body">
+                <div class="help-step-title">4. Save Credentials in Settings &amp; Payments</div>
+                <p>In <strong>Settings &amp; Payments</strong> for this business, paste the <strong>Meta Phone Number ID</strong>, <strong>Webhook Verify Token</strong>, and <strong>Meta WhatsApp Access Token</strong>, then click <strong>Save Settings</strong>.</p>
+              </div>
+            </label>
+
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="5" />
+              <div class="help-step-body">
+                <div class="help-step-title">5. Configure &amp; Verify Webhook in Meta</div>
+                <p>In Meta (<strong>WhatsApp &rarr; Configuration &rarr; Webhook &rarr; Edit</strong>), paste the <strong>Callback URL</strong> and <strong>Verify Token</strong> shown above, click <strong>Verify and save</strong>, then subscribe to the <code>messages</code> webhook field.</p>
+              </div>
+            </label>
+
+            <label class="help-step">
+              <input type="checkbox" class="help-step-check" data-step="6" />
+              <div class="help-step-body">
+                <div class="help-step-title">6. Smoke Test Live Message</div>
+                <p>Send a WhatsApp message (e.g. <code>hi</code>) from a test phone to the business's Meta WhatsApp number. Confirm the bot replies and the order/booking appears in this dashboard.</p>
+              </div>
+            </label>
+          </div>
         </div>
       </section>
     </main>
